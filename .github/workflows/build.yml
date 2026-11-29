@@ -92,10 +92,11 @@ jobs:
           path: vendor
           key: vendor-${{ hashFiles('go.sum', 'testing/go.sum', 'message_broker/go.sum', 'bookings/go.sum','bilcool-lib/go.sum') }}
       - name: Initialize workspace
-        run: go work init . ./bilcool-lib
+        run: go work init . ./bilcool-lib ./testing
       - run: go work vendor
       - run: task bilcool-lib:build
       - run: task bilcool-lib:test
+      - run: task bilcool-lib:integration-test
 
   build-message-broker:
     name: message_broker
