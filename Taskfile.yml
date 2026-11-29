@@ -218,6 +218,13 @@ tasks:
       - go generate ./...
       - go test ./...
 
+  bilcool-lib:integration-test:
+    desc: "Run bilcool-lib integration tests (needs Docker)"
+    dir: bilcool-lib
+    cmds:
+      - go generate ./...
+      - go test -tags=integration ./...
+
   journal:build:
     desc: Build journal
     dir: journal
@@ -306,6 +313,8 @@ tasks:
     desc: Run unit and integration tests across every module
     cmds:
       - task: testing:build
+      - task: bilcool-lib:test
+      - task: bilcool-lib:integration-test
       - task: message_broker:test
       - task: message_broker:integration-test
       - task: bookings:integration-test

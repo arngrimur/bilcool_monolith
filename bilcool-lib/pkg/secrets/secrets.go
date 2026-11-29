@@ -9,6 +9,9 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 )
 
 const (
@@ -17,6 +20,10 @@ const (
 
 	// Env reads each secret from a process environment variable. It is the default.
 	Env = "env"
+
+	// AWS reads each secret from AWS Secrets Manager, configured like any AWS SDK client (AWS_REGION,
+	// AWS_ENDPOINT_URL, credentials from the environment or the Lambda role).
+	AWS = "aws"
 )
 
 // ErrNotFound is returned (wrapped) when a provider has no value for a key.
@@ -52,8 +59,10 @@ func Name() (string, error) {
 	switch name := os.Getenv(EnvVar); name {
 	case "", Env:
 		return Env, nil
+	case AWS:
+		return AWS, nil
 	default:
-		return "", fmt.Errorf("%s=%q is not supported (supported: %q)", EnvVar, name, Env)
+		return "", fmt.Errorf("%s=%q is not supported (supported: %q, %q)", EnvVar, name, Env, AWS)
 	}
 }
 
@@ -66,6 +75,12 @@ func New(ctx context.Context) (Provider, error) {
 	switch name {
 	case Env:
 		return NewEnvProvider(), nil
+	case AWS:
+		cfg, err := awsconfig.LoadDefaultConfig(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("loading AWS config: %w", err)
+		}
+		return NewAWSProvider(secretsmanager.NewFromConfig(cfg)), nil
 	default:
 		return nil, fmt.Errorf("no secrets provider for %s=%q", EnvVar, name)
 	}
